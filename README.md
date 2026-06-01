@@ -245,7 +245,7 @@ dotnet build
 
 Run the application
 ```bash
-dotnet build
+dotnet run
 ```
 
 screenshots:
