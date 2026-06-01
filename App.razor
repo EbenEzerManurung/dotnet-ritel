@@ -1,0 +1,114 @@
+@using RitelApp.Services
+@using Microsoft.JSInterop
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(Shared.MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <div class="min-h-screen flex items-center justify-center bg-gray-100">
+            <div class="text-center">
+                <h1 class="text-6xl font-bold text-gray-800">404</h1>
+                <p class="text-gray-600 mt-4">Halaman tidak ditemukan</p>
+                <button @onclick="GoToDashboard" 
+                        class="inline-block mt-6 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all cursor-pointer">
+                    Kembali ke Dashboard
+                </button>
+            </div>
+        </div>
+    </NotFound>
+</Router>
+
+@code {
+    private bool _isInitialized = false;
+    private string? _currentPath;
+    
+    [Inject]
+    private IJSRuntime JSRuntime { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (_isInitialized) return;
+        
+        try
+        {
+            _currentPath = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
+            
+            // Skip untuk resource statis
+            if (_currentPath.Contains(".css") || _currentPath.Contains(".js") || 
+                _currentPath.Contains(".json") || _currentPath.Contains(".png") ||
+                _currentPath.Contains(".ico")) 
+            {
+                return;
+            }
+            
+            // Auth check dengan timeout singkat
+            var authTask = AuthService.IsAuthenticated();
+            var completedTask = await Task.WhenAny(authTask, Task.Delay(2000));
+            
+            bool isAuth = completedTask == authTask && await authTask;
+            
+            // Routing smooth
+            if (_currentPath == "/" || string.IsNullOrEmpty(_currentPath) || _currentPath == "/index.html")
+            {
+                NavigateSmooth(isAuth ? "/dashboard" : "/login");
+            }
+            else if (!isAuth && _currentPath != "/login" && !_currentPath.Contains("/_framework"))
+            {
+                NavigateSmooth("/login");
+            }
+            else if (isAuth && _currentPath == "/login")
+            {
+                NavigateSmooth("/dashboard");
+            }
+            
+            _isInitialized = true;
+            
+            // Sembunyikan loading dengan smooth (gunakan try-catch)
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("hideLoading");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error hiding loading: {ex.Message}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Auth error: {ex.Message}");
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("hideLoading");
+            }
+            catch { /* Ignore */ }
+        }
+    }
+    
+    private void NavigateSmooth(string url)
+    {
+        try
+        {
+            // Gunakan forceLoad false untuk SPA navigation
+            Navigation.NavigateTo(url, forceLoad: false);
+        }
+        catch
+        {
+            Navigation.NavigateTo(url, forceLoad: true);
+        }
+    }
+    
+    private void GoToDashboard()
+    {
+        Navigation.NavigateTo("/dashboard", forceLoad: false);
+    }
+    
+    public void Dispose()
+    {
+        _isInitialized = false;
+    }
+}

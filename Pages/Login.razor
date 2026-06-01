@@ -1,0 +1,137 @@
+@page "/login"
+@layout EmptyLayout
+@using RitelApp.Services
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IDisposable
+
+<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-500 to-indigo-700">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-96">
+        <div class="text-center mb-6">
+            <div class="w-20 h-20 bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-2xl flex items-center justify-center mx-auto shadow-lg">
+                <span class="text-white text-3xl font-bold">R</span>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-800 mt-4">Ritel Dotnet</h2>
+        </div>
+        
+        <div class="space-y-4">
+            <div>
+                <input @bind="username" type="text" 
+                       placeholder="Username" 
+                       class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+                <input @bind="password" type="password" 
+                       placeholder="Password" 
+                       class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button @onclick="HandleLogin" 
+                    disabled="@isLoading"
+                    class="w-full bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 transition-all disabled:opacity-50">
+                @if (isLoading)
+                {
+                    <span>Loading...</span>
+                }
+                else
+                {
+                    <span>Login</span>
+                }
+            </button>
+        </div>
+        
+        <div class="mt-6 p-4 bg-gray-50 rounded-xl">
+            <p class="text-sm font-semibold text-gray-700 mb-2">Demo Account:</p>
+            <div class="space-y-1 text-sm text-gray-600">
+                <p>👑 Admin: <span class="font-mono">Admin User / password123</span></p>
+                <p>💼 Kasir: <span class="font-mono">Kasir User / password123</span></p>
+            </div>
+        </div>
+        
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-xl text-sm">
+                ⚠️ @errorMessage
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private string username = "";
+    private string password = "";
+    private string errorMessage = "";
+    private bool isLoading = false;
+    private CancellationTokenSource? _cts;
+
+    private async Task HandleLogin()
+    {
+        // Prevent multiple clicks
+        if (isLoading) return;
+        
+        // Validasi
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        {
+            errorMessage = "Username dan password harus diisi!";
+            return;
+        }
+        
+        isLoading = true;
+        errorMessage = "";
+        
+        // Cancel previous operation if exists
+        _cts?.Cancel();
+        _cts = new CancellationTokenSource();
+        
+        try
+        {
+            // Gunakan timeout global untuk operasi login
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+                _cts.Token, timeoutCts.Token);
+            
+            // Panggil login dengan timeout
+            var loginTask = AuthService.Login(username, password);
+            var completedTask = await Task.WhenAny(loginTask, Task.Delay(5000, linkedCts.Token));
+            
+            if (completedTask != loginTask)
+            {
+                errorMessage = "Login timeout, silakan coba lagi";
+                isLoading = false;
+                return;
+            }
+            
+            var success = await loginTask;
+            
+            if (success)
+            {
+                // Beri sedikit delay untuk memastikan localStorage tersimpan
+                await Task.Delay(100);
+                
+                // Navigate tanpa force reload untuk menghindari race condition
+                Navigation.NavigateTo("/dashboard", forceLoad: false);
+            }
+            else
+            {
+                errorMessage = "Login gagal! Periksa username dan password";
+                isLoading = false;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected jika navigasi terjadi
+            Console.WriteLine("Login operation cancelled");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error: {ex.Message}";
+            isLoading = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

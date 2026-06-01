@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Aplikasi Ritel - Solusi bisnis modern untuk manajemen toko, kasir, inventori, dan transaksi" />
+    <meta name="keywords" content="aplikasi ritel" />
+    <meta name="author" content="RitelApp" />
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="color-scheme" content="light" />
+    
+    <!-- Open Graph untuk SEO -->
+    <meta property="og:title" content="Aplikasi Ritel" />
+    <meta property="og:description" content="Solusi bisnis modern untuk manajemen toko Anda" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/icons/icon-512.png" />
+    
+    <!-- Title -->
+    <title>Aplikasi Ritel</title>
+    
+    <!-- ============================================= -->
+    <!-- FAVICON MENGGUNAKAN DATA URI (TANPA FILE) -->
+    <!-- ============================================= -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232563eb' rx='20'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-weight='bold'%3ER%3C/text%3E%3C/svg%3E" />
+    
+    <!-- Fallback untuk browser lama -->
+    <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABDSURBVFhH7dMxDQAACAMx9E/5qRMEAuWNBO9rRRTwBwLbBj4Eto3/ENg2PhAijg8Rx4eI4yPiiBM4jnge/769gR/bh6eXeQaBSAAAAABJRU5ErkJggg==" />
+    
+    <base href="/" />
+    
+    <!-- Preload critical assets -->
+    <link rel="preload" href="_framework/blazor.webassembly.js" as="script" />
+    <link rel="preload" href="css/app.min.css" as="style" />
+    
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="canonical" href="https://localhost:5001" />
+    
+    <link href="css/app.min.css" rel="stylesheet" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: #ffffff;
+            min-height: 100vh;
+        }
+        
+        #app {
+            min-height: 100vh;
+            display: block;
+            background: #ffffff;
+        }
+        
+        .loading-container {
+            text-align: center;
+            background: #ffffff;
+            padding: 2rem 3rem;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        
+        .loading-spinner {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 1.2rem;
+            border: 4px solid #e2e8f0;
+            border-top-color: #2563eb;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        .loading-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+        
+        .loading-sub {
+            font-size: 0.8rem;
+            color: #9ca3af;
+        }
+        
+        .loading-progress {
+            width: 200px;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            margin: 1rem auto 0;
+            overflow: hidden;
+        }
+        
+        .loading-progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #2563eb;
+            border-radius: 2px;
+            animation: progress 2s ease-out infinite;
+        }
+        
+        @keyframes progress {
+            0% { width: 0%; }
+            50% { width: 70%; }
+            100% { width: 100%; }
+        }
+        
+        .blazor-error-ui {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            background: #ef4444;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .blazor-error-ui a {
+            color: white;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        
+        .fade-out {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="loading-container" id="loading-container">
+            <div class="loading-icon">📱</div>
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Aplikasi Ritel</div>
+            <div class="loading-sub">Memuat aplikasi...</div>
+            <div class="loading-progress">
+                <div class="loading-progress-bar"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="blazor-error-ui" class="blazor-error-ui">
+        <span>⚠️ Terjadi kesalahan</span>
+        <a href="" class="reload">Refresh</a>
+        <a class="dismiss" style="margin-left: 0.5rem;">✕</a>
+    </div>
+    
+    <script src="_framework/blazor.webassembly.js"></script>
+    
+    <script>
+        let hideLoadingCalled = false;
+        
+        window.hideLoading = function() {
+            if (hideLoadingCalled) return;
+            hideLoadingCalled = true;
+            
+            const container = document.getElementById('loading-container');
+            if (container) {
+                container.style.display = 'none';
+            }
+        };
+        
+        window.updateLoadingText = function(text) {
+            const loadingText = document.querySelector('.loading-text');
+            if (loadingText && text) {
+                loadingText.innerHTML = text;
+            }
+        };
+        
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+            window.addEventListener('load', () => {
+                setTimeout(() => {
+                    navigator.serviceWorker.register('service-worker.js')
+                        .then(reg => console.log('✅ SW registered'))
+                        .catch(err => console.log('❌ SW failed:', err));
+                }, 1000);
+            });
+        }
+        
+        const originalError = console.error;
+        console.error = function(...args) {
+            const msg = args[0]?.toString() || '';
+            if (msg.includes('message channel closed') || 
+                msg.includes('The operation was aborted') ||
+                msg.includes('preload')) {
+                return;
+            }
+            originalError.apply(console, args);
+        };
+        
+        window.addEventListener('unhandledrejection', function(e) {
+            const msg = e.reason?.message || e.reason?.toString() || '';
+            if (msg.includes('message channel closed') || 
+                msg.includes('The operation was aborted')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+        
+        const dismissBtn = document.querySelector('.dismiss');
+        if (dismissBtn) {
+            dismissBtn.addEventListener('click', function() {
+                document.getElementById('blazor-error-ui').style.display = 'none';
+            });
+        }
+        
+        if (performance && performance.mark) {
+            performance.mark('app-loaded');
+        }
+    </script>
+</body>
+</html>

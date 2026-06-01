@@ -1,0 +1,259 @@
+@page "/riwayat"
+@using RitelApp.Services
+@using RitelApp.Models
+@inject ApiService Api
+@inject IJSRuntime JS
+
+<div class="space-y-6">
+    <div class="flex justify-between items-center">
+        <h2 class="text-2xl font-bold text-gray-800">Riwayat Transaksi</h2>
+        <button @onclick="ExportToExcel" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center gap-2">
+            <span>📊</span> Export Excel
+        </button>
+    </div>
+
+    <div class="relative">
+        <input type="text" 
+               placeholder="Cari transaksi..." 
+               class="w-full px-4 py-2 pl-10 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+               @oninput="OnSearchInput" />
+        <span class="absolute left-3 top-2.5">🔍</span>
+    </div>
+
+    <!-- Menampilkan hasil pencarian -->
+    @if (!string.IsNullOrWhiteSpace(searchTerm))
+    {
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-700">
+            Menampilkan hasil pencarian untuk: <strong>"@searchTerm"</strong>
+            <button @onclick="ClearSearch" class="ml-3 text-blue-500 hover:text-blue-700 underline">Hapus filter</button>
+        </div>
+    }
+
+    @if (isLoading)
+    {
+        <div class="flex justify-center items-center h-64">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+        </div>
+    }
+    else
+    {
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">PRODUK</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">CUSTOMER</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">QTY</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">TOTAL HARGA</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">PEMBAYARAN</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">TANGGAL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (paginatedTransactions.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-8 text-gray-500">
+                                    @if (!string.IsNullOrWhiteSpace(searchTerm))
+                                    {
+                                        <span>Tidak ada transaksi yang cocok dengan pencarian "@searchTerm"</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Tidak ada data transaksi</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in paginatedTransactions)
+                            {
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 text-sm">@item.IdTransaksi</td>
+                                    <td class="px-6 py-4 text-sm">@item.NamaProduk</td>
+                                    <td class="px-6 py-4 text-sm">@item.NamaCustomer</td>
+                                    <td class="px-6 py-4 text-sm">@item.Qty</td>
+                                    <td class="px-6 py-4 text-sm font-semibold text-indigo-600">Rp @item.TotalHarga.ToString("N0")</td>
+                                    <td class="px-6 py-4 text-sm">
+                                        <span class="px-2 py-1 rounded-full text-xs @GetPaymentBadgeClass(item.MetodePembayaran)">
+                                            @GetPaymentDisplay(item.MetodePembayaran)
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm">@FormatDate(item.CreatedAt)</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <div class="flex justify-center gap-2 mt-4">
+                <button @onclick="() => SetPage(currentPage - 1)" disabled="@(currentPage == 1)" 
+                        class="px-3 py-1 border rounded disabled:opacity-50 hover:bg-gray-100">«</button>
+                
+                @{
+                    int startPage = Math.Max(1, currentPage - 2);
+                    int endPage = Math.Min(totalPages, startPage + 4);
+                    if (endPage - startPage < 4 && startPage > 1)
+                    {
+                        startPage = Math.Max(1, endPage - 4);
+                    }
+                }
+                
+                @for (int i = startPage; i <= endPage; i++)
+                {
+                    <button @onclick="() => SetPage(i)" 
+                            class="px-3 py-1 border rounded transition-colors @(currentPage == i ? "bg-indigo-600 text-white" : "hover:bg-gray-100")">@i</button>
+                }
+                
+                <button @onclick="() => SetPage(currentPage + 1)" disabled="@(currentPage == totalPages)" 
+                        class="px-3 py-1 border rounded disabled:opacity-50 hover:bg-gray-100">»</button>
+            </div>
+        }
+        
+        <!-- Info jumlah data -->
+        <div class="text-center text-sm text-gray-500 mt-2">
+            Menampilkan @paginatedTransactions.Count dari @filteredTransactions.Count data
+        </div>
+    }
+</div>
+
+@code {
+    private List<TransactionResponse> transactions = new();
+    private List<TransactionResponse> filteredTransactions = new();
+    private string searchTerm = "";
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private bool isLoading = true;
+
+    private int totalPages => (int)Math.Ceiling((double)filteredTransactions.Count / pageSize);
+    private List<TransactionResponse> paginatedTransactions => filteredTransactions.Skip((currentPage - 1) * pageSize).Take(pageSize).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        searchTerm = e.Value?.ToString() ?? "";
+        FilterData();
+        StateHasChanged();
+    }
+
+    private void ClearSearch()
+    {
+        searchTerm = "";
+        FilterData();
+        StateHasChanged();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        try
+        {
+            Console.WriteLine("Loading transactions...");
+            transactions = await Api.GetAllTransactions();
+            Console.WriteLine($"Loaded {transactions.Count} transactions");
+            FilterData();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error LoadData: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Error: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void FilterData()
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            filteredTransactions = transactions.ToList();
+        }
+        else
+        {
+            // Pencarian case-insensitive di berbagai field
+            filteredTransactions = transactions.Where(t => 
+                (t.IdTransaksi.ToString().Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) ||
+                (t.NamaProduk?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (t.NamaCustomer?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (t.MetodePembayaran?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (t.TotalHarga.ToString().Contains(searchTerm)) ||
+                (t.Qty.ToString().Contains(searchTerm))
+            ).ToList();
+        }
+        currentPage = 1;
+    }
+
+    private void SetPage(int page)
+    {
+        currentPage = Math.Clamp(page, 1, totalPages);
+        StateHasChanged();
+    }
+
+    private string FormatDate(string dateStr)
+    {
+        if (string.IsNullOrEmpty(dateStr)) return "-";
+        try
+        {
+            var date = DateTime.Parse(dateStr);
+            return date.ToString("dd MMM yyyy HH:mm");
+        }
+        catch
+        {
+            return dateStr;
+        }
+    }
+
+    private string GetPaymentBadgeClass(string metodePembayaran)
+    {
+        if (string.IsNullOrEmpty(metodePembayaran)) return "bg-gray-100 text-gray-800";
+        
+        return metodePembayaran.ToLower() switch
+        {
+            "tunai" => "bg-green-100 text-green-800",
+            "cash" => "bg-green-100 text-green-800",
+            "transfer" => "bg-blue-100 text-blue-800",
+            "qris" => "bg-purple-100 text-purple-800",
+            "credit" or "kartu kredit" => "bg-yellow-100 text-yellow-800",
+            _ => "bg-gray-100 text-gray-800"
+        };
+    }
+
+    private string GetPaymentDisplay(string metodePembayaran)
+    {
+        if (string.IsNullOrEmpty(metodePembayaran)) return "-";
+        
+        return metodePembayaran.ToUpper();
+    }
+
+    private async Task ExportToExcel()
+    {
+        try
+        {
+            var csv = "ID,Produk,Customer,Qty,Total Harga,Pembayaran,Tanggal\n";
+            foreach (var t in filteredTransactions)
+            {
+                csv += $"\"{t.IdTransaksi}\",\"{t.NamaProduk}\",\"{t.NamaCustomer}\",{t.Qty},{t.TotalHarga},\"{t.MetodePembayaran}\",\"{t.CreatedAt}\"\n";
+            }
+            await JS.InvokeVoidAsync("downloadFile", $"transactions_{DateTime.Now:yyyyMMdd_HHmmss}.csv", "text/csv", csv);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error Export: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", "Gagal mengexport data");
+        }
+    }
+}

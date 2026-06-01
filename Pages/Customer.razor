@@ -1,0 +1,292 @@
+@page "/customer"
+@using RitelApp.Services
+@using RitelApp.Models
+@inject ApiService Api
+@inject IJSRuntime JS
+
+<div class="p-6 space-y-6">
+    <div class="flex justify-between items-center">
+        <h2 class="text-2xl font-bold text-gray-800">Data Customer</h2>
+        <button @onclick="OpenModal" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 flex items-center gap-2">
+            <span>➕</span> Tambah Customer
+        </button>
+    </div>
+
+    <div class="flex gap-4">
+        <div class="flex-1 relative">
+            <input type="text" 
+                   placeholder="Cari customer..." 
+                   class="w-full px-4 py-2 pl-10 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                   @oninput="OnSearchInput" />
+            <span class="absolute left-3 top-2.5">🔍</span>
+        </div>
+        <button @onclick="ExportToExcel" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">📊 Export</button>
+    </div>
+
+    <!-- Menampilkan hasil pencarian -->
+    @if (!string.IsNullOrWhiteSpace(searchTerm))
+    {
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-700">
+            Menampilkan hasil pencarian untuk: <strong>"@searchTerm"</strong>
+            <button @onclick="ClearSearch" class="ml-3 text-blue-500 hover:text-blue-700 underline">Hapus filter</button>
+        </div>
+    }
+
+    @if (isLoading)
+    {
+        <div class="flex justify-center items-center h-64">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+        </div>
+    }
+    else
+    {
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">KODE</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">NAMA</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ALAMAT</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">TELEPON</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">AKSI</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (paginatedCustomers.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-8 text-gray-500">
+                                    @if (!string.IsNullOrWhiteSpace(searchTerm))
+                                    {
+                                        <span>Tidak ada customer yang cocok dengan pencarian "@searchTerm"</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Tidak ada data customer</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in paginatedCustomers)
+                            {
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 text-sm">@item.CustCd</td>
+                                    <td class="px-6 py-4 text-sm font-medium">@item.NamaCustomer</td>
+                                    <td class="px-6 py-4 text-sm">@(string.IsNullOrEmpty(item.Alamat) ? "-" : item.Alamat)</td>
+                                    <td class="px-6 py-4 text-sm text-gray-500">@(string.IsNullOrEmpty(item.Telepon) ? "-" : item.Telepon)</td>
+                                    <td class="px-6 py-4 text-sm space-x-2">
+                                        <button @onclick="() => EditCustomer(item)" class="text-indigo-600 hover:text-indigo-800" title="Edit">✏️</button>
+                                        <button @onclick="() => DeleteCustomer(item.CustCd)" class="text-red-600 hover:text-red-800" title="Hapus">🗑️</button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <div class="flex justify-center gap-2 mt-4">
+                <button @onclick="() => SetPage(currentPage - 1)" disabled="@(currentPage == 1)" class="px-3 py-1 border rounded disabled:opacity-50">«</button>
+                @for (int i = 1; i <= totalPages && i <= 5; i++)
+                {
+                    <button @onclick="() => SetPage(i)" class="px-3 py-1 border rounded @(currentPage == i ? "bg-indigo-600 text-white" : "")">@i</button>
+                }
+                <button @onclick="() => SetPage(currentPage + 1)" disabled="@(currentPage == totalPages)" class="px-3 py-1 border rounded disabled:opacity-50">»</button>
+            </div>
+        }
+    }
+</div>
+
+@if (showModal)
+{
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-96">
+            <h3 class="text-xl font-bold mb-4">@(isEdit ? "Edit" : "Tambah") Customer</h3>
+            <div class="space-y-3">
+                @if (!isEdit)
+                {
+                    <input type="text" @bind="formModel.CustCd" placeholder="Kode" class="w-full px-3 py-2 border rounded" />
+                }
+                else
+                {
+                    <input type="text" @bind="formModel.CustCd" placeholder="Kode" class="w-full px-3 py-2 border rounded" disabled />
+                }
+                <input type="text" @bind="formModel.NamaCustomer" placeholder="Nama" class="w-full px-3 py-2 border rounded" />
+                <input type="text" @bind="formModel.Alamat" placeholder="Alamat" class="w-full px-3 py-2 border rounded" />
+                <input type="text" @bind="formModel.Telepon" placeholder="Telepon" class="w-full px-3 py-2 border rounded" />
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <button @onclick="CloseModal" class="px-4 py-2 border rounded hover:bg-gray-100">Batal</button>
+                <button @onclick="SaveCustomer" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Simpan</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<CustomerModel> customers = new();
+    private List<CustomerModel> filteredCustomers = new();
+    private string searchTerm = "";
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private bool isLoading = true;
+    private bool showModal = false;
+    private bool isEdit = false;
+    private CustomerModel formModel = new();
+
+    private int totalPages => (int)Math.Ceiling((double)filteredCustomers.Count / pageSize);
+    private List<CustomerModel> paginatedCustomers => filteredCustomers.Skip((currentPage - 1) * pageSize).Take(pageSize).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        searchTerm = e.Value?.ToString() ?? "";
+        FilterData();
+        StateHasChanged();
+    }
+
+    private void ClearSearch()
+    {
+        searchTerm = "";
+        FilterData();
+        StateHasChanged();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        try
+        {
+            customers = await Api.GetCustomers();
+            Console.WriteLine($"Loaded {customers.Count} customers");
+            FilterData();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error LoadData: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Error: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void FilterData()
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            filteredCustomers = customers.ToList();
+        }
+        else
+        {
+            filteredCustomers = customers.Where(c => 
+                (c.CustCd?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (c.NamaCustomer?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (c.Alamat?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (c.Telepon?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+        }
+        currentPage = 1;
+    }
+
+    private void SetPage(int page) 
+    { 
+        currentPage = page; 
+        StateHasChanged(); 
+    }
+    
+    private void OpenModal() 
+    { 
+        isEdit = false; 
+        formModel = new CustomerModel(); 
+        showModal = true; 
+    }
+    
+    private void EditCustomer(CustomerModel c) 
+    { 
+        isEdit = true; 
+        formModel = new CustomerModel
+        {
+            CustCd = c.CustCd,
+            NamaCustomer = c.NamaCustomer,
+            Alamat = c.Alamat,
+            Telepon = c.Telepon
+        };
+        showModal = true; 
+    }
+    
+    private void CloseModal() 
+    { 
+        showModal = false; 
+    }
+
+    private async Task SaveCustomer()
+    {
+        if (string.IsNullOrWhiteSpace(formModel.NamaCustomer))
+        {
+            await JS.InvokeVoidAsync("alert", "Nama customer harus diisi");
+            return;
+        }
+
+        bool success;
+        if (isEdit)
+        {
+            success = await Api.UpdateCustomer(formModel.CustCd, formModel);
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(formModel.CustCd))
+            {
+                await JS.InvokeVoidAsync("alert", "Kode customer harus diisi");
+                return;
+            }
+            success = await Api.CreateCustomer(formModel);
+        }
+
+        if (success)
+        {
+            await LoadData();
+            CloseModal();
+            await JS.InvokeVoidAsync("alert", isEdit ? "Customer berhasil diupdate" : "Customer berhasil ditambahkan");
+        }
+        else
+        {
+            await JS.InvokeVoidAsync("alert", "Gagal menyimpan customer");
+        }
+    }
+
+    private async Task DeleteCustomer(string custCd)
+    {
+        if (await JS.InvokeAsync<bool>("confirm", "Yakin hapus?"))
+        {
+            var success = await Api.DeleteCustomer(custCd);
+            if (success)
+            {
+                await LoadData();
+                await JS.InvokeVoidAsync("alert", "Customer berhasil dihapus");
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("alert", "Gagal menghapus customer");
+            }
+        }
+    }
+
+    private async Task ExportToExcel()
+    {
+        var csv = "Kode,Nama,Alamat,Telepon\n";
+        csv += string.Join("\n", filteredCustomers.Select(c => $"\"{c.CustCd}\",\"{c.NamaCustomer}\",\"{c.Alamat}\",\"{c.Telepon}\""));
+        await JS.InvokeVoidAsync("downloadFile", $"customers_{DateTime.Now:yyyyMMdd}.csv", "text/csv", csv);
+    }
+}

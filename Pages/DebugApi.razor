@@ -1,0 +1,55 @@
+@page "/debug-api"
+@layout EmptyLayout
+@inject HttpClient Http
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+
+<div class="p-8">
+    <h1 class="text-2xl font-bold mb-4">Debug API Transaksi</h1>
+    
+    <button @onclick="FetchTransactions" class="bg-indigo-600 text-white px-4 py-2 rounded">Fetch Transaksi</button>
+    
+    @if (!string.IsNullOrEmpty(result))
+    {
+        <div class="mt-4 p-4 bg-gray-100 rounded overflow-auto">
+            <pre class="whitespace-pre-wrap">@result</pre>
+        </div>
+    }
+</div>
+
+@code {
+    private string result = "";
+
+    private async Task FetchTransactions()
+    {
+        try
+        {
+            var role = await LocalStorage.GetItemAsync<string>("user_role");
+            if (string.IsNullOrEmpty(role))
+            {
+                await LocalStorage.SetItemAsync("user_role", "admin");
+                role = "admin";
+            }
+            
+            var request = new HttpRequestMessage(HttpMethod.Get, "http://localhost:8080/api/transaksi");
+            request.Headers.Add("X-User-Role", role);
+            
+            var response = await Http.SendAsync(request);
+            var content = await response.Content.ReadAsStringAsync();
+            
+            result = $"Status: {response.StatusCode}\n\n";
+            result += $"Response Content:\n{content}\n\n";
+            
+            // Parse JSON untuk melihat struktur
+            try
+            {
+                var json = System.Text.Json.JsonDocument.Parse(content);
+                result += $"\n\nJSON Structure:\n{System.Text.Json.JsonSerializer.Serialize(json.RootElement, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })}";
+            }
+            catch { }
+        }
+        catch (Exception ex)
+        {
+            result = $"Error: {ex.Message}";
+        }
+    }
+}

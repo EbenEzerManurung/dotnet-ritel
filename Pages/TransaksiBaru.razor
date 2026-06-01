@@ -1,0 +1,396 @@
+@page "/transaksi-baru"
+@using RitelApp.Services
+@using RitelApp.Models
+@inject ApiService Api
+@inject IJSRuntime JS
+
+<div>
+    <h2 class="text-2xl font-bold mb-6">Transaksi Baru</h2>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold mb-4">Informasi Transaksi</h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Pilih Customer
+                        </label>
+                        <select @bind="selectedCustomer" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="">Pilih Customer</option>
+                            @foreach (var customer in customers)
+                            {
+                                <option value="@customer.CustCd">@customer.NamaCustomer (@customer.CustCd)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Metode Pembayaran
+                        </label>
+                        <select @bind="paymentMethod" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="cash">Cash</option>
+                            <option value="qris">QRIS</option>
+                            <option value="transfer">Transfer Bank</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="border-t mt-6 pt-6">
+                    <h3 class="text-lg font-semibold mb-4">Tambah Produk</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Pilih Produk
+                            </label>
+                            <select @bind="selectedProductId" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="0">Pilih Produk</option>
+                                @foreach (var product in products)
+                                {
+                                    <option value="@product.IdProduk">@product.NamaProduk (Stok: @product.StokProduk)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Tipe Harga
+                            </label>
+                            <select @bind="selectedPriceType" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="R">Regular</option>
+                                <option value="SW">Special Weekday (Diskon 25%)</option>
+                                <option value="D">Discount (Diskon 35%)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Quantity
+                            </label>
+                            <input type="number" @bind="quantity" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                   min="1" />
+                        </div>
+
+                        <div class="flex items-end">
+                            <button @onclick="AddToCart" 
+                                    class="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2 transition-colors">
+                                <span>➕</span>
+                                <span>Tambah ke Keranjang</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (selectedProductId > 0)
+                    {
+                        var price = GetProductPrice();
+                        var maxStock = GetMaxStock();
+                        <div class="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                            <p class="text-sm text-blue-800">
+                                Harga: <span class="font-bold">Rp @price.ToString("N0")</span> / unit
+                            </p>
+                            <p class="text-sm text-blue-800 mt-1">
+                                Stok tersedia: @maxStock unit
+                            </p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-lg shadow p-6 sticky top-4">
+                <h3 class="text-lg font-semibold mb-4">Keranjang Belanja</h3>
+                
+                @if (cart.Count == 0)
+                {
+                    <p class="text-gray-500 text-center py-8">Belum ada produk</p>
+                }
+                else
+                {
+                    <div class="space-y-3 max-h-96 overflow-y-auto">
+                        @for (int i = 0; i < cart.Count; i++)
+                        {
+                            var item = cart[i];
+                            <div class="border rounded-lg p-3 hover:shadow-md transition-shadow">
+                                <div class="flex justify-between items-start">
+                                    <div class="flex-1">
+                                        <p class="font-medium text-gray-800">@item.NamaProduk</p>
+                                        <p class="text-xs @GetPriceTypeColor(item.JenisHarga)">
+                                            @GetPriceTypeLabel(item.JenisHarga)
+                                        </p>
+                                        <div class="flex items-center gap-2 mt-1">
+                                            <span class="text-sm text-gray-600">
+                                                Rp @item.HargaSatuan.ToString("N0")
+                                            </span>
+                                            <span class="text-gray-400">x</span>
+                                            <input type="number" value="@item.Qty" 
+                                                   @onchange="@((ChangeEventArgs e) => UpdateCartQuantity(i, int.Parse(e.Value?.ToString() ?? "1")))"
+                                                   class="w-16 px-1 py-0 border border-gray-300 rounded text-center" min="1" />
+                                            <span class="text-gray-400">=</span>
+                                            <span class="text-sm font-semibold text-indigo-600">
+                                                Rp @item.Subtotal.ToString("N0")
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <button @onclick="() => RemoveFromCart(i)" class="text-red-600 hover:text-red-800 transition-colors">
+                                        <span>🗑️</span>
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    
+                    <div class="border-t mt-4 pt-4">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-lg font-semibold">Total:</span>
+                            <span class="text-2xl font-bold text-indigo-600">
+                                Rp @TotalHarga.ToString("N0")
+                            </span>
+                        </div>
+                        
+                        <button @onclick="ProcessTransaction" 
+                                disabled="@isLoading"
+                                class="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 text-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            @if (isLoading)
+                            {
+                                <div class="flex items-center justify-center gap-2">
+                                    <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                                    <span>Memproses...</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <span>Bayar Rp @TotalHarga.ToString("N0")</span>
+                            }
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<CustomerModel> customers = new();
+    private List<Product> products = new();
+    private List<Price> prices = new();
+    private List<CartItemModel> cart = new();
+    private string selectedCustomer = "";
+    private string paymentMethod = "cash";
+    private int selectedProductId = 0;
+    private string selectedPriceType = "R";
+    private int quantity = 1;
+    private bool isLoading = false;
+
+    private decimal TotalHarga => cart.Sum(c => c.Subtotal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            customers = await Api.GetCustomers();
+            products = await Api.GetProducts();
+            prices = await Api.GetPrices();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    private decimal GetProductPrice()
+    {
+        var price = prices.FirstOrDefault(p => p.IdProduk == selectedProductId && p.JenisHarga == selectedPriceType);
+        return price?.HargaProduk ?? 0;
+    }
+
+    private int GetProductStock()
+    {
+        var product = products.FirstOrDefault(p => p.IdProduk == selectedProductId);
+        return product?.StokProduk ?? 0;
+    }
+
+    private string GetProductName()
+    {
+        var product = products.FirstOrDefault(p => p.IdProduk == selectedProductId);
+        return product?.NamaProduk ?? "";
+    }
+
+    private int GetMaxStock()
+    {
+        if (selectedProductId == 0) return 0;
+        var stock = GetProductStock();
+        var existingItem = cart.FirstOrDefault(item => item.IdProduk == selectedProductId && item.JenisHarga == selectedPriceType);
+        return stock - (existingItem?.Qty ?? 0);
+    }
+
+    private string GetPriceTypeLabel(string type)
+    {
+        return type switch
+        {
+            "R" => "Regular",
+            "SW" => "Special Weekday (25% off)",
+            "D" => "Discount (35% off)",
+            _ => type
+        };
+    }
+
+    private string GetPriceTypeColor(string type)
+    {
+        return type switch
+        {
+            "R" => "text-gray-600",
+            "SW" => "text-green-600",
+            "D" => "text-red-600",
+            _ => "text-gray-600"
+        };
+    }
+
+    private async Task AddToCart()
+    {
+        if (selectedProductId == 0)
+        {
+            await JS.InvokeVoidAsync("alert", "Pilih produk terlebih dahulu");
+            return;
+        }
+
+        var price = GetProductPrice();
+        var maxStock = GetMaxStock();
+
+        if (quantity < 1)
+        {
+            await JS.InvokeVoidAsync("alert", "Quantity minimal 1");
+            return;
+        }
+
+        if (quantity > maxStock)
+        {
+            await JS.InvokeVoidAsync("alert", $"Stok tidak mencukupi. Tersisa {maxStock} unit");
+            return;
+        }
+
+        if (price == 0)
+        {
+            await JS.InvokeVoidAsync("alert", "Harga produk tidak tersedia");
+            return;
+        }
+
+        var existingIndex = cart.FindIndex(item => item.IdProduk == selectedProductId && item.JenisHarga == selectedPriceType);
+
+        if (existingIndex != -1)
+        {
+            var newQty = cart[existingIndex].Qty + quantity;
+            if (newQty > GetProductStock())
+            {
+                await JS.InvokeVoidAsync("alert", "Total quantity melebihi stok");
+                return;
+            }
+            cart[existingIndex].Qty = newQty;
+            cart[existingIndex].Subtotal = newQty * cart[existingIndex].HargaSatuan;
+        }
+        else
+        {
+            cart.Add(new CartItemModel
+            {
+                IdProduk = selectedProductId,
+                NamaProduk = GetProductName(),
+                Qty = quantity,
+                HargaSatuan = price,
+                JenisHarga = selectedPriceType,
+                Subtotal = price * quantity
+            });
+        }
+
+        selectedProductId = 0;
+        selectedPriceType = "R";
+        quantity = 1;
+        StateHasChanged();
+        await JS.InvokeVoidAsync("alert", "Produk ditambahkan ke keranjang");
+    }
+
+    private void RemoveFromCart(int index)
+    {
+        cart.RemoveAt(index);
+        StateHasChanged();
+    }
+
+    private void UpdateCartQuantity(int index, int newQty)
+    {
+        if (newQty < 1) newQty = 1;
+        var item = cart[index];
+        var maxStock = GetProductStock();
+        
+        if (newQty > maxStock)
+        {
+            JS.InvokeVoidAsync("alert", $"Stok tidak mencukupi. Maksimal {maxStock} unit");
+            return;
+        }
+        
+        cart[index].Qty = newQty;
+        cart[index].Subtotal = newQty * cart[index].HargaSatuan;
+        StateHasChanged();
+    }
+
+    private async Task ProcessTransaction()
+    {
+        if (string.IsNullOrEmpty(selectedCustomer))
+        {
+            await JS.InvokeVoidAsync("alert", "Pilih customer terlebih dahulu");
+            return;
+        }
+
+        if (cart.Count == 0)
+        {
+            await JS.InvokeVoidAsync("alert", "Tambahkan produk ke keranjang terlebih dahulu");
+            return;
+        }
+
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            foreach (var item in cart)
+            {
+                var transaction = new TransactionRequest
+                {
+                    IdProduk = item.IdProduk,
+                    Qty = item.Qty,
+                    CustCd = selectedCustomer,
+                    MetodePembayaran = paymentMethod,
+                    JenisHarga = item.JenisHarga
+                };
+                await Api.CreateTransaction(transaction);
+            }
+            
+            await JS.InvokeVoidAsync("alert", $"Transaksi berhasil! Total: Rp {TotalHarga:N0}");
+            
+            cart.Clear();
+            selectedCustomer = "";
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", $"Error: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+}

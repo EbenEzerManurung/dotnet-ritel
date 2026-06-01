@@ -1,0 +1,29 @@
+{
+  "name": "ritelapp",
+  "version": "1.0.0",
+  "description": "Aplikasi Ritel Blazor PWA dengan Tailwind CSS",
+  "private": true,
+  "scripts": {
+    "dev": "tailwindcss -i ./wwwroot/css/app.css -o ./wwwroot/css/app.min.css --watch",
+    "build": "tailwindcss -i ./wwwroot/css/app.css -o ./wwwroot/css/app.min.css --minify",
+    "build:prod": "NODE_ENV=production tailwindcss -i ./wwwroot/css/app.css -o ./wwwroot/css/app.min.css --minify",
+    "watch": "tailwindcss -i ./wwwroot/css/app.css -o ./wwwroot/css/app.min.css --watch",
+    "clean": "rm -f ./wwwroot/css/app.min.css",
+    "prebuild": "npm run clean"
+  },
+  "keywords": [
+    "blazor",
+    "pwa",
+    "tailwind",
+    "ritel",
+    "ecommerce"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "tailwindcss": "^3.4.19",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.1"
+  }
+}

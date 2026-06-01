@@ -1,0 +1,78 @@
+is_global = true
+build_property.EnableAotAnalyzer = 
+build_property.EnableSingleFileAnalyzer = 
+build_property.EnableTrimAnalyzer = false
+build_property.EnableUnsafeAnalyzer = 
+build_property.IncludeAllContentForSelfExtract = 
+build_property.VerifyReferenceTrimCompatibility = 
+build_property.VerifyReferenceAotCompatibility = 
+build_property.TargetFramework = net11.0
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v11.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = 
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = true
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = browser
+build_property.RootNamespace = RitelApp
+build_property.RootNamespace = RitelApp
+build_property.ProjectDir = C:\Users\user\Music\net\RITEL_BLAZOR\dotnet-ritel\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = false
+build_property.RazorLangVersion = 11.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = C:\Users\user\Music\net\RITEL_BLAZOR\dotnet-ritel
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 11.0
+build_property.EnableCodeStyleSeverity = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/App.razor]
+build_metadata.AdditionalFiles.TargetPath = QXBwLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Pages/Customer.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ3VzdG9tZXIucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Pages/Dashboard.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRGFzaGJvYXJkLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Pages/DebugApi.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRGVidWdBcGkucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Pages/Index.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSW5kZXgucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Pages/Login.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcTG9naW4ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Pages/Produk.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUHJvZHVrLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Pages/RiwayatTransaksi.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUml3YXlhdFRyYW5zYWtzaS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Pages/TransaksiBaru.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcVHJhbnNha3NpQmFydS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Shared/EmptyLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = U2hhcmVkXEVtcHR5TGF5b3V0LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/Shared/MainLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = U2hhcmVkXE1haW5MYXlvdXQucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/user/Music/net/RITEL_BLAZOR/dotnet-ritel/_Imports.razor]
+build_metadata.AdditionalFiles.TargetPath = X0ltcG9ydHMucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 

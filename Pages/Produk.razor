@@ -1,0 +1,329 @@
+@page "/produk"
+@using RitelApp.Services
+@using RitelApp.Models
+@inject ApiService Api
+@inject IJSRuntime JS
+
+<div class="bg-white rounded-lg shadow-sm p-6">
+    <h2 class="text-2xl font-bold mb-6 text-gray-800">Data Produk</h2>
+
+    <!-- Search & Actions -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div class="flex gap-2 w-full sm:w-auto">
+            <div class="relative flex-1 sm:flex-initial">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+                <input type="text"
+                       @bind="searchTerm"
+                       @bind:event="oninput"
+                       placeholder="Cari produk..."
+                       class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 w-full sm:w-64" />
+            </div>
+
+            <button @onclick="ExportToExcel"
+                    class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                Export
+            </button>
+
+            <button @onclick="OpenModal"
+                    class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                + Tambah
+            </button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(searchTerm))
+    {
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-700 mb-4">
+            Menampilkan hasil pencarian: <strong>@searchTerm</strong>
+            <button @onclick="ClearSearch" class="ml-2 underline">Reset</button>
+        </div>
+    }
+
+    @if (isLoading)
+    {
+        <div class="flex justify-center items-center h-64">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+    }
+    else
+    {
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">NAMA PRODUK</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">STOK</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">HARGA R</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">HARGA SW</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">HARGA D</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">AKSI</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @if (FilteredProducts.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-10 text-gray-500">Tidak ada data</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var product in PaginatedProducts)
+                        {
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-6 py-4 text-sm">@product.IdProduk</td>
+                                <td class="px-6 py-4 text-sm font-medium text-gray-900">@product.NamaProduk</td>
+                                <td class="px-6 py-4 text-sm">@product.StokProduk</td>
+                                <td class="px-6 py-4 text-sm">Rp @GetPrice(product.IdProduk, "R").ToString("N0")</td>
+                                <td class="px-6 py-4 text-sm text-green-600">Rp @GetPrice(product.IdProduk, "SW").ToString("N0")</td>
+                                <td class="px-6 py-4 text-sm text-red-600">Rp @GetPrice(product.IdProduk, "D").ToString("N0")</td>
+                                <td class="px-6 py-4 text-sm space-x-2">
+                                    <button @onclick="() => EditProduct(product)" class="text-blue-600 hover:text-blue-800">✏️ Edit</button>
+                                    <button @onclick="() => DeleteProduct(product.IdProduk)" class="text-red-600 hover:text-red-800">🗑️ Hapus</button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPages > 1)
+        {
+            <div class="flex justify-center gap-2 mt-6">
+                <button @onclick="() => SetPage(currentPage - 1)" disabled="@(currentPage == 1)" class="px-3 py-1 border border-gray-300 rounded-md disabled:opacity-50 hover:bg-gray-50">«</button>
+                @for (int i = Math.Max(1, currentPage - 2); i <= Math.Min(totalPages, currentPage + 2); i++)
+                {
+                    <button @onclick="() => SetPage(i)" class="px-3 py-1 border border-gray-300 rounded-md @(currentPage == i ? "bg-blue-600 text-white" : "hover:bg-gray-50")">@i</button>
+                }
+                <button @onclick="() => SetPage(currentPage + 1)" disabled="@(currentPage == totalPages)" class="px-3 py-1 border border-gray-300 rounded-md disabled:opacity-50 hover:bg-gray-50">»</button>
+            </div>
+        }
+        
+        <div class="text-center text-sm text-gray-500 mt-4">
+            Menampilkan @PaginatedProducts.Count dari @FilteredProducts.Count data
+        </div>
+    }
+</div>
+
+<!-- MODAL POPUP (sama seperti sebelumnya) -->
+@if (showModal)
+{
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-lg w-full max-w-sm">
+            <div class="flex justify-between items-center px-5 py-3 border-b">
+                <h3 class="text-base font-semibold text-gray-800">@(isEdit ? "Edit Produk" : "Tambah Produk")</h3>
+                <button @onclick="CloseModal" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+            </div>
+            
+            <div class="p-5 space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Nama Produk <span class="text-red-500">*</span></label>
+                    <input type="text" @bind="formModel.NamaProduk" placeholder="Masukkan nama produk" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Stok</label>
+                    <input type="number" @bind="formModel.StokProduk" placeholder="0" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                
+                @if (isEdit)
+                {
+                    <div class="text-xs text-gray-400 bg-gray-50 p-2 rounded">
+                        ID Produk: @formModel.IdProduk
+                    </div>
+                }
+            </div>
+            
+            <div class="flex justify-end gap-2 px-5 py-3 border-t bg-gray-50 rounded-b-lg">
+                <button @onclick="CloseModal" class="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-100 transition-colors">Batal</button>
+                <button @onclick="SaveProduct" class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">Simpan</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Product> products = new();
+    private List<Price> prices = new();
+    private string searchTerm = "";
+    private bool isLoading = true;
+    private bool showModal = false;
+    private bool isEdit = false;
+    private Product formModel = new();
+    private int currentPage = 1;
+    private int pageSize = 10;
+
+    private List<Product> FilteredProducts =>
+        string.IsNullOrWhiteSpace(searchTerm)
+        ? products
+        : products.Where(p =>
+            (!string.IsNullOrWhiteSpace(p.NamaProduk) &&
+             p.NamaProduk.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            ||
+            p.IdProduk.ToString().Contains(searchTerm)
+        ).ToList();
+
+    private List<Product> PaginatedProducts =>
+        FilteredProducts
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+    private int totalPages => (int)Math.Ceiling((double)FilteredProducts.Count / pageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            isLoading = true;
+            products = await Api.GetProducts(page: 1, limit: 1000) ?? new List<Product>();
+            prices = await Api.GetPrices() ?? new List<Price>();
+            Console.WriteLine($"Loaded {products.Count} products");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error LoadData: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Error: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private decimal GetPrice(int productId, string jenis)
+    {
+        var price = prices.FirstOrDefault(x => x.IdProduk == productId && x.JenisHarga == jenis);
+        return price?.HargaProduk ?? 0;
+    }
+
+    private void ClearSearch()
+    {
+        searchTerm = "";
+        currentPage = 1;
+        StateHasChanged();
+    }
+
+    private void SetPage(int page)
+    {
+        if (page < 1 || page > totalPages) return;
+        currentPage = page;
+        StateHasChanged();
+    }
+
+    private void OpenModal()
+    {
+        isEdit = false;
+        formModel = new Product { StokProduk = 0, NamaProduk = "" };
+        showModal = true;
+        StateHasChanged();
+    }
+
+    private void EditProduct(Product product)
+    {
+        isEdit = true;
+        formModel = new Product
+        {
+            IdProduk = product.IdProduk,
+            NamaProduk = product.NamaProduk,
+            StokProduk = product.StokProduk
+        };
+        showModal = true;
+        StateHasChanged();
+    }
+
+    private void CloseModal()
+    {
+        showModal = false;
+        StateHasChanged();
+    }
+
+    private async Task SaveProduct()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(formModel.NamaProduk))
+            {
+                await JS.InvokeVoidAsync("alert", "Nama produk harus diisi");
+                return;
+            }
+
+            bool success;
+            
+            if (isEdit)
+            {
+                success = await Api.UpdateProduct(formModel.IdProduk, formModel);
+            }
+            else
+            {
+                success = await Api.CreateProduct(formModel);
+            }
+
+            if (success)
+            {
+                await LoadData();
+                CloseModal();
+                await JS.InvokeVoidAsync("alert", "Data berhasil disimpan");
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("alert", "Gagal menyimpan data");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error SaveProduct: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Error: {ex.Message}");
+        }
+    }
+
+    private async Task DeleteProduct(int id)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", "Yakin hapus data produk ini?");
+        if (!confirm) return;
+
+        var success = await Api.DeleteProduct(id);
+        
+        if (success)
+        {
+            await LoadData();
+            await JS.InvokeVoidAsync("alert", "Data berhasil dihapus");
+        }
+        else
+        {
+            await JS.InvokeVoidAsync("alert", "Gagal menghapus data");
+        }
+    }
+
+    private async Task ExportToExcel()
+    {
+        var csv = "ID,Nama Produk,Stok,Harga Regular,Harga SW,Harga D\n";
+        
+        foreach (var p in FilteredProducts)
+        {
+            csv += $"{p.IdProduk}," +
+                   $"\"{EscapeCsv(p.NamaProduk)}\"," +
+                   $"{p.StokProduk}," +
+                   $"{GetPrice(p.IdProduk, "R")}," +
+                   $"{GetPrice(p.IdProduk, "SW")}," +
+                   $"{GetPrice(p.IdProduk, "D")}\n";
+        }
+        
+        await JS.InvokeVoidAsync("downloadFile", $"produk_{DateTime.Now:yyyyMMdd_HHmmss}.csv", "text/csv", csv);
+    }
+
+    private string EscapeCsv(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        return text.Replace("\"", "\"\"");
+    }
+}

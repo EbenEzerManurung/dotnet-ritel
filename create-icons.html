@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head><title>Create R Icon</title></head>
+<body>
+<script>
+function createIcon(size) {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    
+    // Background ungu
+    ctx.fillStyle = '#4f46e5';
+    ctx.fillRect(0, 0, size, size);
+    
+    // Huruf R putih
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `Bold ${size * 0.6}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('R', size/2, size/2);
+    
+    return canvas.toDataURL();
+}
+
+// Download icon 192x192
+const link192 = document.createElement('a');
+link192.download = 'icon-192.png';
+link192.href = createIcon(192);
+link192.click();
+
+// Download icon 512x512
+setTimeout(() => {
+    const link512 = document.createElement('a');
+    link512.download = 'icon-512.png';
+    link512.href = createIcon(512);
+    link512.click();
+}, 500);
+</script>
+<p>Icon R akan otomatis download. Tunggu beberapa detik...</p>
+</body>
+</html>

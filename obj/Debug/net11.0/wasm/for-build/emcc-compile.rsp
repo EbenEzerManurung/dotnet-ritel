@@ -1,0 +1,12 @@
+-O0
+-v
+-g
+-fwasm-exceptions
+-DDISABLE_PERFTRACING_LISTEN_PORTS=1
+-DINVARIANT_GLOBALIZATION=1
+-DLINK_ICALLS=1
+-DGEN_PINVOKE=1
+-emit-llvm
+"-IC:\Users\user\Music\net\RITEL_BLAZOR\dotnet-ritel\obj\Debug\net11.0\wasm\for-build"
+"-IC:\Program Files\dotnet\packs\Microsoft.NETCore.App.Runtime.Mono.browser-wasm\11.0.0-preview.4.26230.115\runtimes\browser-wasm\native\include\mono-2.0"
+"-IC:\Program Files\dotnet\packs\Microsoft.NETCore.App.Runtime.Mono.browser-wasm\11.0.0-preview.4.26230.115\runtimes\browser-wasm\native\include\wasm"
