@@ -218,36 +218,65 @@ The Golang API provides:
 - [Git](https://git-scm.com/)
 - Backend API running (see above)
 
-### Steps
 
-1. **Clone the repository**
+## Installation
+
+Clone the repository:
 
 ```bash
 git clone https://github.com/EbenEzerManurung/dotnet-ritel.git
+```
+Navigate to the project directory:
+
+```bash
+cd dotnet-ritel
+```
+
+Restore dependencies:
+
+```bash
+dotnet restore
+```
+
+Build the application:
+```bash
+dotnet build
+```
+
+Run the application
+```bash
+dotnet build
+```
+
 screenshots:
 # \# Lighthouse
 
-# <img width="832" height="229" alt="image" src="https://github.com/user-attachments/assets/669d9bae-4d1e-4687-a7d2-b16d8fcb419c" />
+# <img width="907" height="219" alt="image" src="https://github.com/user-attachments/assets/9a9e2e05-2a78-4a6a-be9a-45f120b8dba1" />
+
 
 
 # \# Dashboard
 
-# <img width="1918" height="891" alt="image" src="https://github.com/user-attachments/assets/90ff8dae-2210-4e0e-a7e1-ad1eeb1ee25b" />
+# <img width="1917" height="841" alt="image" src="https://github.com/user-attachments/assets/05236e4a-5e4a-4061-a329-8de6a65b8ae0" />
 
-<img width="1918" height="931" alt="image" src="https://github.com/user-attachments/assets/86bbaecb-e4b5-4721-bbe4-300fe2b9ba50" />
+
+<img width="1918" height="874" alt="image" src="https://github.com/user-attachments/assets/131a95e6-83db-4ff0-b540-e28823e9367e" />
+
 
 # \# Customer
-<img width="1876" height="939" alt="image" src="https://github.com/user-attachments/assets/6d43a2c1-6732-4e62-b827-7014648b6cf1" />
+<img width="1915" height="949" alt="image" src="https://github.com/user-attachments/assets/e2885752-9936-4cab-aec5-80317367a349" />
+
 
 # \# Produk
-<img width="1912" height="925" alt="image" src="https://github.com/user-attachments/assets/1b2fb797-63b3-4993-91bd-1803729152ea" />
+<img width="1915" height="930" alt="image" src="https://github.com/user-attachments/assets/ec90db87-6099-43b6-a569-d2f90290c8f1" />
 
 # \# Transaksi
-<img width="1876" height="943" alt="image" src="https://github.com/user-attachments/assets/2b03c657-3ecf-4f0e-83a3-042865b50a2c" />
+<img width="1912" height="954" alt="image" src="https://github.com/user-attachments/assets/7c2e4326-5d02-4a88-b8f1-f413b3362fdb" />
 
 
 # \# Riwayat Transaksi (Transaction history)
-<img width="1909" height="955" alt="image" src="https://github.com/user-attachments/assets/88bbee33-b1e4-4aa1-9040-aacbf5a84f4a" />
+<img width="1888" height="931" alt="image" src="https://github.com/user-attachments/assets/ef2cfebc-2b13-4228-86b7-b786efbc2feb" />
+
 
 
 ```
